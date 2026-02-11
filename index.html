@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚛️ Calculadora de las Leyes de Newton</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: hsl(210 20% 96%); color: hsl(215 25% 15%); min-height: 100vh; display: flex; }
+    h1,h2,h3,h4 { font-family: 'Space Grotesk', sans-serif; }
+
+    /* --- ESTILO DEL CARRITO (SOLO LEY 1 Y 2) --- */
+    .sim-box {
+      background: linear-gradient(#bae6fd, #f0f9ff 50%, #475569 50%, #1e293b 100%);
+      height: 140px; border-radius: 16px; position: relative; overflow: hidden; margin-bottom: 20px; border: 2px solid #fff;
+    }
+    .road-move {
+      position: absolute; bottom: 25px; width: 200%; height: 4px;
+      background: repeating-linear-gradient(90deg, #fff 0, #fff 40px, transparent 40px, transparent 80px);
+      animation: roadScroll linear infinite; animation-play-state: paused;
+    }
+    @keyframes roadScroll { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+    .car-img { position: absolute; bottom: 10px; left: 30px; width: 90px; z-index: 10; transition: transform 0.1s linear; }
+
+    /* Sidebar */
+    .sidebar { width: 280px; background: hsl(222 47% 11%); color: hsl(214 20% 70%); display: flex; flex-direction: column; padding: 24px; min-height: 100vh; }
+    .sidebar-title { font-size: 1.1rem; font-weight: 700; color: hsl(160 84% 39%); text-align: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid hsl(215 25% 20%); }
+    .sidebar nav { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .sidebar button { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; font-size: 0.95rem; transition: all 0.3s; text-align: left; background: transparent; color: hsl(214 20% 70%); font-family: 'Inter', sans-serif; }
+    .sidebar button:hover { background: hsl(215 25% 20%); color: white; }
+    .sidebar button.active { background: hsl(221 83% 53%); color: white; box-shadow: 0 4px 15px hsl(221 83% 53% / 0.35); }
+    .sidebar-footer { margin-top: auto; padding: 16px; background: hsl(215 25% 20% / 0.5); border-radius: 12px; font-size: 0.75rem; color: hsl(214 20% 70%); }
+    .sidebar-footer b { color: hsl(160 84% 39%); }
+
+    /* Main */
+    main { flex: 1; overflow-y: auto; padding: 40px; }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Cards */
+    .card { background: white; border-radius: 16px; padding: 32px; margin-bottom: 32px; box-shadow: 0 20px 40px -12px hsl(215 25% 15% / 0.1); animation: fadeIn 0.5s ease forwards; }
+    .card h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; }
+    .formula { text-align: center; font-size: 1.875rem; font-weight: 700; font-style: italic; margin: 32px 0; }
+    .description { color: hsl(215 14% 46%); line-height: 1.7; margin-bottom: 16px; font-size: 0.95rem; }
+    .description strong { color: hsl(215 25% 15%); }
+    .info-list { margin-bottom: 24px; }
+    .info-list p { color: hsl(215 14% 46%); font-size: 0.875rem; margin-bottom: 12px; }
+    .info-list strong { color: hsl(215 25% 15%); }
+    .badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; color: white; font-size: 0.75rem; font-weight: 700; }
+    .badge-primary { background: hsl(221 83% 53%); }
+    .badge-accent { background: hsl(221 83% 53%); }
+    .badge-secondary { background: hsl(160 84% 39%); }
+
+    /* Inputs */
+    .input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .input-group label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; }
+    .input-wrapper { position: relative; }
+    .input-wrapper input { width: 100%; padding: 12px 40px 12px 16px; border: 2px solid hsl(214 20% 88%); border-radius: 12px; background: hsl(210 20% 96%); font-size: 1rem; color: hsl(215 25% 15%); outline: none; transition: border-color 0.3s; font-family: 'Inter', sans-serif; }
+    .input-wrapper input:focus { border-color: hsl(221 83% 53%); }
+    .input-wrapper input::placeholder { color: hsl(215 14% 46%); }
+    .input-wrapper .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: hsl(215 14% 46%); font-size: 0.875rem; font-weight: 500; }
+
+    /* Buttons */
+    .btn-group { display: flex; gap: 12px; }
+    .btn-calc { flex: 1; padding: 12px; border-radius: 12px; border: none; font-weight: 700; font-size: 1rem; cursor: pointer; transition: all 0.3s; font-family: 'Inter', sans-serif; }
+    .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 20px hsl(0 0% 0% / 0.15); }
+    .btn-primary { background: hsl(160 84% 39%); color: white; }
+    .btn-clear { padding: 12px 24px; border-radius: 12px; border: 2px solid hsl(214 20% 88%); background: transparent; color: hsl(215 14% 46%); font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: 'Inter', sans-serif; }
+    .btn-clear:hover { background: hsl(214 20% 92%); }
+
+    /* Result */
+    .result { margin-top: 24px; padding: 16px; border-radius: 12px; background: hsl(221 83% 53% / 0.1); color: hsl(221 83% 53%); font-weight: 600; font-size: 0.875rem; border: 1px solid hsl(221 83% 53% / 0.2); }
+
+    /* Video */
+    .video-card { background: white; border-radius: 24px; padding: 32px; box-shadow: 0 20px 40px -12px hsl(215 25% 15% / 0.1); margin-bottom: 32px; }
+    .video-card h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: 16px; }
+    .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 16px; overflow: hidden; }
+    .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+
+    /* Guide */
+    .step { display: flex; align-items: flex-start; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid hsl(214 20% 88%); }
+    .step:last-child { border-bottom: none; }
+    .step-number { width: 40px; height: 40px; border-radius: 50%; background: hsl(221 83% 53%); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.125rem; flex-shrink: 0; }
+    .step h3 { font-size: 1.125rem; font-weight: 700; margin-bottom: 4px; }
+    .step p { color: hsl(215 14% 46%); line-height: 1.6; }
+    .steps-container { display: flex; flex-direction: column; gap: 24px; }
+    .tips { background: hsl(160 84% 39% / 0.1); border: 1px solid hsl(160 84% 39% / 0.3); border-radius: 24px; padding: 32px; }
+    .tips h3 { font-size: 1.25rem; font-weight: 700; color: hsl(160 84% 39%); margin-bottom: 12px; }
+    .tips ul { list-style: disc; padding-left: 20px; color: hsl(215 14% 46%); }
+    .tips li { margin-bottom: 8px; }
+
+    .hidden { display: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; min-height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+      .sidebar-title { width: 100%; margin-bottom: 12px; padding-bottom: 8px; }
+      .sidebar nav { flex-direction: row; gap: 4px; }
+      .sidebar button { padding: 10px 14px; font-size: 0.8rem; }
+      .sidebar-footer { display: none; }
+      .input-grid { grid-template-columns: 1fr; }
+      main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="sidebar-title">⚛️ Calculadora de las Leyes de Newton</div>
+    <nav>
+      <button class="active" onclick="showTab('law1')" id="btn-law1">🚗 1ª Ley: Inercia</button>
+      <button onclick="showTab('law2')" id="btn-law2">⚡ 2ª Ley: Dinámica</button>
+      <button onclick="showTab('guide')" id="btn-guide">📖 Guía de Usuario</button>
+    </nav>
+    <div class="sidebar-footer">
+      <b>Proyecto Escolar:</b><br />
+      Newton Simulator — Grupo #6
+    </div>
+  </aside>
+
+  <main>
+    <div class="container">
+
+      <div id="tab-law1">
+        <div class="sim-box">
+            <div id="road-l1" class="road-move"></div>
+            <img id="car-l1" class="car-img" src="https://cdn-icons-png.flaticon.com/512/3774/3774278.png" alt="Carro">
+        </div>
+
+        <div class="card">
+          <h2>🚗 Primera Ley de Newton</h2>
+          <p class="description">
+            Un objeto en reposo permanecerá en reposo, y un objeto en movimiento permanecerá en movimiento con
+            <strong>velocidad constante</strong> y en <strong>línea recta</strong>, a menos que actúe sobre él una
+            <strong>fuerza externa neta</strong>.
+          </p>
+          <div class="formula">ΣF = 0 → v = constante</div>
+          <div class="info-list">
+            <p>Si la <strong>fuerza neta</strong> es cero, el objeto no cambia su estado de movimiento.</p>
+            <p>La <strong>masa</strong> determina la resistencia al cambio (inercia): a mayor masa, mayor inercia.</p>
+            <p>La <strong>velocidad</strong> se mantiene constante si no hay fuerza neta.</p>
+          </div>
+          <p class="description">Introduce la masa y velocidad de un objeto para ver cómo se aplica la primera ley:</p>
+          <div class="input-grid">
+            <div class="input-group">
+              <label>Fuerza Neta [ΣF]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-netforce" placeholder="0" />
+                <span class="unit">N</span>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Masa [m]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-mass1" placeholder="Masa" />
+                <span class="unit">kg</span>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Velocidad [v]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-vel1" placeholder="Velocidad" />
+                <span class="unit">m/s</span>
+              </div>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn-calc btn-primary" onclick="calculateInertia()">🚀 Calcular</button>
+            <button class="btn-clear" onclick="clearInertia()">Limpiar</button>
+          </div>
+          <div id="result1" class="result hidden"></div>
+        </div>
+
+        <div class="video-card">
+          <h3>📹 Explicación: Primera Ley de Newton</h3>
+          <div class="video-wrapper">
+            <iframe src="https://www.youtube.com/embed/bsWqliD04VI" allowfullscreen title="Primera Ley de Newton"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-law2" class="hidden">
+        <div class="sim-box">
+            <div id="road-l2" class="road-move"></div>
+            <img id="car-l2" class="car-img" src="https://cdn-icons-png.flaticon.com/512/3774/3774278.png" alt="Carro">
+        </div>
+
+        <div class="card">
+          <h2>⚡ Segunda Ley de Newton</h2>
+          <p class="description">
+            Esta ley dice que la suma de las fuerzas
+            <span class="badge badge-primary">F</span>
+            que actúan sobre un cuerpo de masa constante es igual a su masa
+            <span class="badge badge-accent">m</span>
+            multiplicada por la aceleración
+            <span class="badge badge-secondary">a</span>.
+          </p>
+          <div class="formula">ΣF = m · a</div>
+          <div class="info-list">
+            <p>La <strong>fuerza</strong> se expresa en unidades de fuerza, generalmente newton <strong>[N]</strong>.</p>
+            <p>La <strong>masa</strong> se expresa según el Sistema Internacional de Unidades en kilogramos <strong>[kg]</strong>.</p>
+            <p>Si la fuerza se expresa en newton y la masa en kilogramos, entonces la <strong>aceleración</strong> se obtiene en metros por segundo al cuadrado <strong>[m/s²]</strong>.</p>
+          </div>
+          <p class="description">Puedes introducir las variables que conozcas para obtener la fuerza, masa o aceleración:</p>
+          <div class="input-grid">
+            <div class="input-group">
+              <label>Fuerza [F]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-force" placeholder="Fuerza" />
+                <span class="unit">N</span>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Masa [m]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-mass2" placeholder="Masa" />
+                <span class="unit">kg</span>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Aceleración [a]:</label>
+              <div class="input-wrapper">
+                <input type="number" id="in-accel" placeholder="Aceleración" />
+                <span class="unit">m/s²</span>
+              </div>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn-calc btn-primary" onclick="calculateDynamics()">⚡ Calcular</button>
+            <button class="btn-clear" onclick="clearDynamics()">Limpiar</button>
+          </div>
+          <div id="result2" class="result hidden"></div>
+        </div>
+
+        <div class="video-card">
+          <h3>📹 Explicación: Segunda Ley de Newton</h3>
+          <div class="video-wrapper">
+            <iframe src="https://www.youtube.com/embed/9ME24MjqMrg" allowfullscreen title="Segunda Ley de Newton"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-guide" class="hidden">
+        <div class="card">
+          <h2>📖 Guía de Usuario</h2>
+          <p class="description" style="margin-bottom:32px;">Sigue estos pasos para utilizar correctamente la Calculadora.</p>
+          <div class="steps-container">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div><h3>Selecciona una Ley de Newton</h3><p>En el menú lateral izquierdo encontrarás dos opciones: la Primera Ley (Inercia) y la Segunda Ley (Dinámica). Haz clic en cualquiera de ellas para abrir su calculadora correspondiente.</p></div>
+            </div>
+            <div class="step">
+              <div class="step-number">2</div>
+              <div><h3>Ingresa los valores numéricos</h3><p>Cada calculadora tiene campos de entrada donde debes escribir valores. Para la Primera Ley: escribe la fuerza neta, masa y velocidad. Para la Segunda Ley: escribe al menos 2 de los 3 valores (fuerza, masa o aceleración). Deja vacío el que quieras calcular.</p></div>
+            </div>
+            <div class="step">
+              <div class="step-number">3</div>
+              <div><h3>Presiona el botón Calcular</h3><p>Haz clic en el botón verde de "Calcular". El resultado aparecerá en un recuadro azul debajo de los campos con la explicación paso a paso del cálculo realizado.</p></div>
+            </div>
+            <div class="step">
+              <div class="step-number">4</div>
+              <div><h3>Interpreta los resultados</h3><p>En la Primera Ley verás si se cumple la inercia (fuerza neta = 0) o no. En la Segunda Ley obtendrás el valor faltante (fuerza, masa o aceleración). Experimenta cambiando los valores.</p></div>
+            </div>
+            <div class="step">
+              <div class="step-number">5</div>
+              <div><h3>Mira los videos explicativos</h3><p>Al final de cada sección encontrarás un video de YouTube que explica en detalle la ley de Newton correspondiente. Te recomendamos verlo para entender mejor la teoría.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="tips">
+          <h3>💡 Consejos</h3>
+          <ul>
+            <li>Usa valores realistas: un carro típico pesa entre 1000-2000 kg.</li>
+            <li>La velocidad promedio en carretera es de 25-30 m/s (90-108 km/h).</li>
+            <li>Un motor genera entre 2000-5000 N de fuerza de tracción.</li>
+            <li>Compara diferentes valores para entender la relación entre fuerza, masa y aceleración.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let animId;
+    let carPos = 30;
+
+    function showTab(tab) {
+      document.getElementById('tab-law1').classList.add('hidden');
+      document.getElementById('tab-law2').classList.add('hidden');
+      document.getElementById('tab-guide').classList.add('hidden');
+      document.getElementById('btn-law1').classList.remove('active');
+      document.getElementById('btn-law2').classList.remove('active');
+      document.getElementById('btn-guide').classList.remove('active');
+
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.getElementById('btn-' + tab).classList.add('active');
+      resetCar();
+    }
+
+    function resetCar() {
+      cancelAnimationFrame(animId);
+      carPos = 30;
+      const cars = document.querySelectorAll('.car-img');
+      const roads = document.querySelectorAll('.road-move');
+      cars.forEach(c => c.style.transform = `translateX(0px)`);
+      roads.forEach(r => r.style.animationPlayState = 'paused');
+    }
+
+    function runAnimation(accel, tabId) {
+      resetCar();
+      const car = document.querySelector(`#tab-${tabId} .car-img`);
+      const road = document.querySelector(`#tab-${tabId} .road-move`);
+      road.style.animationPlayState = 'running';
+      
+      let vel = 0; let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        let t = (timestamp - start) / 1000;
+        vel = accel * t;
+        carPos += vel;
+        if (vel > 0) road.style.animationDuration = Math.max(0.1, 5/vel) + 's';
+        if (carPos < 600) {
+          car.style.transform = `translateX(${carPos}px)`;
+          animId = requestAnimationFrame(step);
+        } else { road.style.animationPlayState = 'paused'; }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    function calculateInertia() {
+      const m = parseFloat(document.getElementById('in-mass1').value);
+      const v = parseFloat(document.getElementById('in-vel1').value);
+      const fn = parseFloat(document.getElementById('in-netforce').value);
+      const el = document.getElementById('result1');
+
+      if (isNaN(m) || isNaN(v)) {
+        el.textContent = '⚠️ Introduce al menos la masa y la velocidad.';
+        el.classList.remove('hidden'); return;
+      }
+      if (!isNaN(fn) && fn !== 0) {
+        const a = fn / m;
+        el.textContent = '⚠️ La fuerza neta es ' + fn + ' N (no es cero), por lo tanto NO se cumple la 1ª Ley. El objeto de ' + m + ' kg tendrá una aceleración de ' + a.toFixed(4) + ' m/s² y su velocidad cambiará.';
+        runAnimation(a, 'law1');
+      } else {
+        el.textContent = '✅ Fuerza neta = ' + (isNaN(fn) ? 0 : fn) + ' N. Un objeto de ' + m + ' kg a ' + v + ' m/s permanecerá a ' + v + ' m/s en línea recta porque la fuerza neta es cero. Esto es la inercia.';
+        const road = document.querySelector(`#tab-law1 .road-move`);
+        road.style.animationPlayState = 'running';
+        road.style.animationDuration = (10/v) + 's';
+      }
+      el.classList.remove('hidden');
+    }
+
+    function clearInertia() {
+      document.getElementById('in-netforce').value = '';
+      document.getElementById('in-mass1').value = '';
+      document.getElementById('in-vel1').value = '';
+      document.getElementById('result1').classList.add('hidden');
+      resetCar();
+    }
+
+    function calculateDynamics() {
+      let f = parseFloat(document.getElementById('in-force').value);
+      let m = parseFloat(document.getElementById('in-mass2').value);
+      let a = parseFloat(document.getElementById('in-accel').value);
+      const el = document.getElementById('result2');
+      const filled = [!isNaN(f), !isNaN(m), !isNaN(a)];
+      const count = filled.filter(Boolean).length;
+
+      if (count < 2) {
+        el.textContent = '⚠️ Introduce al menos 2 valores para calcular el tercero.';
+        el.classList.remove('hidden'); return;
+      }
+      
+      let accelToAnimate = 0;
+
+      if (!isNaN(f) && !isNaN(m) && isNaN(a)) {
+        accelToAnimate = f / m;
+        document.getElementById('in-accel').value = accelToAnimate.toFixed(4);
+        el.textContent = '✅ Aceleración = F / m = ' + f + ' / ' + m + ' = ' + accelToAnimate.toFixed(4) + ' m/s²';
+      } else if (!isNaN(f) && isNaN(m) && !isNaN(a)) {
+        accelToAnimate = a;
+        const res = f / a;
+        document.getElementById('in-mass2').value = res.toFixed(4);
+        el.textContent = '✅ Masa = F / a = ' + f + ' / ' + a + ' = ' + res.toFixed(4) + ' kg';
+      } else if (isNaN(f) && !isNaN(m) && !isNaN(a)) {
+        accelToAnimate = a;
+        const res = m * a;
+        document.getElementById('in-force').value = res.toFixed(4);
+        el.textContent = '✅ Fuerza = m × a = ' + m + ' × ' + a + ' = ' + res.toFixed(4) + ' N';
+      } else {
+        el.textContent = '⚠️ Deja uno de los campos vacío para calcularlo.';
+      }
+      el.classList.remove('hidden');
+      runAnimation(accelToAnimate, 'law2');
+    }
+
+    function clearDynamics() {
+      document.getElementById('in-force').value = '';
+      document.getElementById('in-mass2').value = '';
+      document.getElementById('in-accel').value = '';
+      document.getElementById('result2').classList.add('hidden');
+      resetCar();
+    }
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
